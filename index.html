@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17171a">
+<title>DRO Button Maker</title>
+<style>
+:root{--bg:#f5f5f7;--fg:#1c1c1e;--card:#fff;--ac:#c2185b;--bd:#d0d0d5;--mut:#6b6b73;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#17171a;--fg:#ececf0;--card:#232328;--ac:#f06292;--bd:#3a3a42;--mut:#9a9aa5}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:12px}
+h1{font-size:18px;margin:4px 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+button:active{opacity:.7}
+button:disabled{opacity:.4}
+input[type=text],input[type=number]{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:9px;min-height:44px;width:100%}
+input[type=range]{width:100%}
+label{font-size:13px;color:var(--mut)}
+.stage{background:repeating-conic-gradient(#8884 0 25%,#0000 0 50%) 0 0/16px 16px;border-radius:8px;text-align:center;line-height:0;overflow:hidden}
+#cv{touch-action:none;max-width:100%;max-height:60vh;cursor:move}
+#st{font-size:13px;color:var(--mut);margin:6px 0}
+.chip{padding:6px 12px;min-height:36px;border-radius:99px;font-size:13px}
+.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.pad{display:grid;grid-template-columns:repeat(3,48px);gap:4px}
+.grow{flex:1;min-width:140px}
+#pv{image-rendering:pixelated;width:120px;height:120px;background:repeating-conic-gradient(#8884 0 25%,#0000 0 50%) 0 0/12px 12px;border-radius:8px}
+.opt{display:flex;align-items:center;gap:6px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>DRO Button Maker</h1>
+
+<div class="card">
+  <div class="row">
+    <button class="pri" id="bFolder">Choose character folder</button>
+    <button id="bFiles">Files / ZIP</button>
+  </div>
+  <div id="st">Pick a folder containing char.ini or char.json, or a ZIP of it. If your browser can’t pick folders, choose the files instead.</div>
+  <input type="file" id="inFolder" webkitdirectory multiple class="hide">
+  <input type="file" id="inFiles" multiple class="hide">
+</div>
+
+<div id="work" class="hide">
+  <div class="card">
+    <div class="stage"><canvas id="cv"></canvas></div>
+    <div class="row" style="margin-top:8px">
+      <button id="bPrev">◀ Previous</button>
+      <button id="bSkip">Skip ▶</button>
+      <span id="frames" class="row hide"><button id="fPrev">⏪ Frame</button><button id="fNext">Frame ⏩</button></span>
+    </div>
+    <div id="layers" class="row" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="align-items:flex-start">
+      <div class="grow">
+        <label>Cutter size: <b id="sz">0</b> px (pinch or slide)</label>
+        <input type="range" id="sSize" min="1" max="100" value="50">
+        <div class="row" style="margin-top:6px">
+          <button id="m1">−1</button><button id="p1">+1</button>
+          <label class="opt"><input type="checkbox" id="guides"> Guides</label>
+        </div>
+      </div>
+      <div class="pad">
+        <span></span><button id="nU">↑</button><span></span>
+        <button id="nL">←</button><button id="nD">↓</button><button id="nR">→</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:6px"><label>Nudge step</label>
+      <button class="chip on" data-step="1">1 px</button><button class="chip" data-step="10">10 px</button></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button data-o="bg">Background</button><button data-o="fg">Foreground</button>
+      <button data-o="sel">Selected</button><button data-o="mask">Mask</button>
+    </div>
+    <div id="optst" class="row" style="font-size:13px;color:var(--mut);margin:6px 0"></div>
+    <input type="file" id="inOpt" accept="image/*" class="hide">
+    <div class="row">
+      <div class="grow"><label>Button name (&lt;num&gt;, &lt;name&gt; allowed)</label><input type="text" id="tname"></div>
+      <div style="width:90px"><label>Size</label><input type="number" id="size" value="40" min="1" max="512"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <canvas id="pv" width="40" height="40"></canvas>
+      <div class="grow">
+        <button class="pri" id="bGen" style="width:100%">Generate button</button>
+        <div style="height:8px"></div>
+        <button id="bZip" style="width:100%" disabled>Download ZIP (0)</button>
+      </div>
+    </div>
+  </div>
+</div>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+const PRE=["/(a)","/(a)/","/"],SUF=[".webp",".apng",".gif",".png"];
+let files=new Map(),base=new Map(),paths=[],emotes=[],layerNames=[],isJson=false;
+let idx=0,comps=[],frame=0,comp=null,cut={x:0,y:0,s:0},step=1,vis=new Set(),out=new Map();
+const opt={bg:null,fg:null,sel:null,mask:null};
+const cache=new WeakMap();
+const status=t=>$('#st').textContent=t;
+
+/* ---------- paths & lookup ---------- */
+const fmt=p=>{p=p.replace(/\\/g,"/");while(p.includes("//"))p=p.replace(/\/\//g,"/");return p.replace(/^\.?\//,"")};
+function find(list){
+  for(const p of list)for(const s of SUF){const f=files.get(fmt(p).toLowerCase()+s);if(f)return f}
+  for(const p of list)for(const s of SUF){const f=base.get(fmt(p).toLowerCase().split("/").pop()+s);if(f)return f}
+  return null;
+}
+function buildPaths(o,sub,name){
+  const r=[];
+  for(const p of PRE){const pp=p+name;r.push(`${o}/${pp}`,`${o}/${sub}/${pp}`,pp,`${sub}/${pp}`)}
+  return r;
+}
+const locate=(e,c)=>isJson?find(buildPaths(e.dir.replace(/\/emotions$/,""),c.layer,c.stem)):find(PRE.map(p=>p+c.stem));
+
+/* ---------- ZIP ---------- */
+async function unzip(f){
+  const b=new Uint8Array(await f.arrayBuffer()),v=new DataView(b.buffer),dec=new TextDecoder(),res=[];
+  let e=b.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)return res;
+  const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);
+  for(let i=0;i<n;i++){
+    const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
+    const name=dec.decode(b.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+    if(name.endsWith("/")||name.startsWith("__MACOSX"))continue;
+    const s=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);let d=b.subarray(s,s+cs);
+    if(m===8)d=new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    res.push([name,new File([d],name.split("/").pop())]);
+  }
+  return res;
+}
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=u=>{let c=-1;for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8);return(~c)>>>0};
+function makeZip(map){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0,cs=0;
+  for(const[n,d]of map){
+    const nb=enc.encode(n),c=crc(d);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nb.length,true);
+    parts.push(h,nb,d);
+    const k=new DataView(new ArrayBuffer(46));k.setUint32(0,0x02014b50,true);k.setUint16(4,20,true);k.setUint16(6,20,true);k.setUint16(8,0x0800,true);k.setUint32(16,c,true);k.setUint32(20,d.length,true);k.setUint32(24,d.length,true);k.setUint16(28,nb.length,true);k.setUint32(42,off,true);
+    cen.push(k,nb);off+=30+nb.length+d.length;cs+=46+nb.length;
+  }
+  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,map.size,true);e.setUint16(10,map.size,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e],{type:"application/zip"});
+}
+
+/* ---------- registry parsing ---------- */
+async function ingest(list){
+  status("Reading files…");
+  let arr=[];
+  for(const f of list){
+    if(/\.zip$/i.test(f.name)){try{arr.push(...await unzip(f))}catch(e){status("Couldn’t read that ZIP.");return}}
+    else arr.push([f.webkitRelativePath||f.name,f]);
+  }
+  const regs=arr.filter(([p])=>/(^|\/)char\.(ini|json)$/i.test(p)).sort((a,b)=>a[0].split("/").length-b[0].split("/").length);
+  if(!regs.length){status("No char.ini or char.json found in that selection.");return}
+  const root=regs[0][0].replace(/[^/]*$/,"");
+  files=new Map();base=new Map();paths=[];
+  for(const[p,f]of arr){
+    if(!p.toLowerCase().startsWith(root.toLowerCase()))continue;
+    const rel=p.slice(root.length);paths.push(rel);
+    files.set(rel.toLowerCase(),f);base.set(rel.toLowerCase().split("/").pop(),f);
+  }
+  const jsonF=files.get("char.json"),iniF=files.get("char.ini");
+  emotes=[];layerNames=[];vis=new Set();out.clear();updZip();
+  try{
+    if(jsonF&&paths.some(p=>/^outfits\//i.test(p)))await parseJson(jsonF);
+    if(!emotes.length&&iniF)await parseIni(iniF);
+  }catch(e){status("Couldn’t parse the character file: "+e.message);return}
+  if(!emotes.length){status("The character file has no emotes.");return}
+  $("#tname").value=isJson?"<num>":"button<num>_off";
+  $("#work").classList.remove("hide");
+  renderLayers();
+  show(0);
+}
+async function parseIni(f){
+  isJson=false;
+  const kv={};let sec="";
+  for(let l of(await f.text()).split(/\r?\n/)){
+    l=l.trim();let m=l.match(/^\[(.+)\]$/);
+    if(m){sec=m[1].toLowerCase();continue}
+    if(sec!=="emotions")continue;
+    m=l.match(/^(\d+)\s*=\s*(.*)$/);if(m)kv[m[1]]=m[2];
+  }
+  for(let i=1;kv[i]!==undefined;i++){
+    const parts=kv[i].replace(/\\/g,"/").split("#"),name=parts[0],path=parts[2]??name;
+    emotes.push({name,dir:"emotions",comps:[{stem:path.split("/").pop(),layer:""}]});
+  }
+}
+async function parseJson(f){
+  isJson=true;
+  const cj=JSON.parse(await f.text());
+  const sys=[];
+  for(const p of paths){const m=p.match(/^outfits\/([^/]+)\//i);if(m&&!sys.includes(m[1]))sys.push(m[1])}
+  const order=Array.isArray(cj.outfit_order)?cj.outfit_order:[];
+  const outfits=[...order,...sys.filter(o=>!order.includes(o))];
+  const ls=new Set();
+  for(const o of outfits){
+    const of=files.get(`outfits/${o}/outfit.json`.toLowerCase());if(!of)continue;
+    const oj=JSON.parse(await of.text());
+    const layers=oj.layers||[];
+    for(const je of oj.emotes||[]){
+      const name=je.name??"",comps=[{stem:je.image??name,layer:""}];
+      for(const L of layers){
+        const ln=L.name??"";
+        if(ln&&je[ln]!==undefined){
+          const off=L.offset||{};
+          comps.push({stem:je[ln],layer:ln,cx:off.x,cy:off.y,cw:off.width,ch:off.height});ls.add(ln);
+        }
+      }
+      emotes.push({name,dir:`outfits/${o}/emotions`,comps});
+    }
+  }
+  layerNames=[...ls];
+}
+
+/* ---------- image decoding ---------- */
+const mime=n=>({png:"image/png",apng:"image/png",gif:"image/gif",webp:"image/webp"}[n.split(".").pop().toLowerCase()]||"image/png");
+async function decode(f){
+  if(cache.has(f))return cache.get(f);
+  let fr=null;
+  if("ImageDecoder"in window){
+    try{
+      const d=new ImageDecoder({data:await f.arrayBuffer(),type:mime(f.name)});
+      await d.tracks.ready;fr=[];
+      for(let k=0;k<d.tracks.selectedTrack.frameCount;k++){const r=await d.decode({frameIndex:k});fr.push(await createImageBitmap(r.image));r.image.close()}
+    }catch(e){fr=null}
+  }
+  if(!fr||!fr.length)fr=[await createImageBitmap(f)];
+  cache.set(f,fr);return fr;
+}
+
+/* ---------- display ---------- */
+async function show(i,dir=1){
+  for(let n=0;n<emotes.length;n++){
+    idx=(i%emotes.length+emotes.length)%emotes.length;
+    const e=emotes[idx];status(`Loading ${idx+1}/${emotes.length}…`);
+    const cs=[];let ok=true;
+    for(const c of e.comps){
+      const f=locate(e,c);
+      if(!f){if(!cs.length){ok=false;break}continue}
+      try{cs.push({...c,frames:await decode(f)})}catch(err){if(!cs.length){ok=false;break}}
+    }
+    if(ok&&cs.length){comps=cs;frame=0;const m=Math.max(...cs.map(c=>c.frames.length));$("#frames").classList.toggle("hide",m<2);redraw(true);return}
+    i=idx+dir;
+  }
+  status("None of the images could be found.");
+}
+function compose(){
+  const b=comps[0].frames[frame%comps[0].frames.length];
+  const c=document.createElement("canvas");c.width=b.width;c.height=b.height;
+  const g=c.getContext("2d");g.drawImage(b,0,0);
+  for(let i=1;i<comps.length;i++){
+    const k=comps[i];if(!vis.has(k.layer))continue;
+    const fr=k.frames[frame%k.frames.length];
+    g.drawImage(fr,k.cx??0,k.cy??0,k.cw??fr.width,k.ch??fr.height);
+  }
+  return c;
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function fit(){
+  const m=Math.min(comp.width,comp.height);
+  cut.s=clamp(Math.round(cut.s||m*.6),1,m);
+  cut.x=clamp(cut.x,0,comp.width-cut.s);cut.y=clamp(cut.y,0,comp.height-cut.s);
+  const r=$("#sSize");r.max=m;r.value=cut.s;$("#sz").textContent=cut.s;
+}
+function redraw(newImg){
+  comp=compose();
+  const cv=$("#cv");
+  if(cv.width!==comp.width||cv.height!==comp.height){cv.width=comp.width;cv.height=comp.height}
+  fit();
+  const e=emotes[idx];
+  status(`${idx+1}/${emotes.length} · ${e.name} · ${comp.width}×${comp.height}`+(comps[0].frames.length>1?` · frame ${frame%comps[0].frames.length+1}/${comps[0].frames.length}`:""));
+  paint();
+}
+function paint(){
+  if(!comp)return;
+  const cv=$("#cv"),g=cv.getContext("2d");
+  g.clearRect(0,0,cv.width,cv.height);g.drawImage(comp,0,0);
+  const sc=cv.getBoundingClientRect().width/cv.width||1,x=Math.round(cut.x),y=Math.round(cut.y),s=cut.s;
+  g.lineWidth=3/sc;g.strokeStyle="#000";g.strokeRect(x,y,s,s);
+  g.lineWidth=1.5/sc;g.strokeStyle="#fff";g.strokeRect(x,y,s,s);
+  if($("#guides").checked){
+    const w=s%2?1:2;g.fillStyle="#f06292";
+    g.fillRect(x+Math.floor((s-w)/2),y,w,s);g.fillRect(x,y+Math.floor((s-w)/2),s,w);
+  }
+  preview();
+}
+function button(on){
+  const S=clamp(+$("#size").value||40,1,512),c=document.createElement("canvas");
+  c.width=c.height=S;const g=c.getContext("2d");g.imageSmoothingQuality="high";
+  if(opt.bg)g.drawImage(opt.bg,0,0,S,S);
+  g.drawImage(comp,Math.round(cut.x),Math.round(cut.y),cut.s,cut.s,0,0,S,S);
+  if(opt.fg)g.drawImage(opt.fg,0,0,S,S);
+  if(on&&opt.sel)g.drawImage(opt.sel,0,0,S,S);
+  if(opt.mask){g.globalCompositeOperation="destination-in";g.drawImage(opt.mask,0,0,S,S)}
+  return c;
+}
+function preview(){
+  const p=$("#pv"),b=button(false);p.width=b.width;p.height=b.height;p.getContext("2d").drawImage(b,0,0);
+}
+function renderLayers(){
+  const box=$("#layers");box.innerHTML="";
+  if(!layerNames.length)return;
+  const l=document.createElement("label");l.textContent="Layers:";box.append(l);
+  for(const n of layerNames){
+    const b=document.createElement("button");b.className="chip"+(vis.has(n)?" on":"");b.textContent=n;
+    b.onclick=()=>{vis.has(n)?vis.delete(n):vis.add(n);b.classList.toggle("on");redraw()};
+    box.append(b);
+  }
+}
+
+/* ---------- cutter controls ---------- */
+function move(dx,dy){cut.x=clamp(cut.x+dx,0,comp.width-cut.s);cut.y=clamp(cut.y+dy,0,comp.height-cut.s);paint()}
+function setSize(v){
+  const o=cut.s;cut.s=v;const cx=cut.x+o/2,cy=cut.y+o/2;cut.x=cx-v/2;cut.y=cy-v/2;fit();paint();
+}
+const ptr=new Map();let d0=0,s0=0;
+const cv=$("#cv");
+cv.onpointerdown=e=>{
+  cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptr.size===2){const[a,b]=[...ptr.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);s0=cut.s}
+};
+cv.onpointermove=e=>{
+  if(!comp||!ptr.has(e.pointerId))return;
+  const o=ptr.get(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptr.size===1){const k=comp.width/cv.getBoundingClientRect().width;move((e.clientX-o[0])*k,(e.clientY-o[1])*k)}
+  else if(ptr.size===2&&d0){const[a,b]=[...ptr.values()];setSize(s0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0)}
+};
+cv.onpointerup=cv.onpointercancel=e=>ptr.delete(e.pointerId);
+cv.onwheel=e=>{e.preventDefault();setSize(cut.s+(e.deltaY<0?1:-1)*(e.shiftKey?10:1))};
+$("#sSize").oninput=e=>setSize(+e.target.value);
+$("#m1").onclick=()=>setSize(cut.s-1);$("#p1").onclick=()=>setSize(cut.s+1);
+$("#nU").onclick=()=>move(0,-step);$("#nD").onclick=()=>move(0,step);
+$("#nL").onclick=()=>move(-step,0);$("#nR").onclick=()=>move(step,0);
+document.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{
+  step=+b.dataset.step;document.querySelectorAll("[data-step]").forEach(x=>x.classList.toggle("on",x===b));
+});
+$("#guides").onchange=paint;
+$("#size").oninput=paint;
+$("#bPrev").onclick=()=>show(idx-1,-1);$("#bSkip").onclick=()=>show(idx+1,1);
+const nFr=()=>Math.max(...comps.map(c=>c.frames.length));
+$("#fPrev").onclick=()=>{frame=(frame-1+nFr())%nFr();redraw()};
+$("#fNext").onclick=()=>{frame=(frame+1)%nFr();redraw()};
+addEventListener("keydown",e=>{
+  if(!comp||/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type!=="range"&&document.activeElement.type!=="checkbox")return;
+  const k=e.shiftKey?10:1,m={ArrowUp:[0,-k],ArrowDown:[0,k],ArrowLeft:[-k,0],ArrowRight:[k,0]}[e.key];
+  if(e.key===" "){e.preventDefault();gen()}
+  else if(m){e.preventDefault();e.altKey?setSize(cut.s+(e.key==="ArrowUp"||e.key==="ArrowRight"?k:-k)):move(...m)}
+});
+
+/* ---------- options (bg / fg / selected / mask) ---------- */
+let optKey=null;
+const names={bg:"Background",fg:"Foreground",sel:"Selected",mask:"Mask"};
+document.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{
+  optKey=b.dataset.o;
+  if(opt[optKey]){opt[optKey]=null;optInfo();paint();return} // tap again to clear
+  $("#inOpt").click();
+});
+$("#inOpt").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f||!optKey)return;
+  try{opt[optKey]=await createImageBitmap(f)}catch(err){status("Couldn’t read that image.")}
+  optInfo();paint();
+};
+function optInfo(){
+  $("#optst").textContent=Object.keys(opt).map(k=>`${names[k]}: ${opt[k]?"set":"none"}`).join(" · ")+(Object.values(opt).some(Boolean)?" — tap a set button again to clear":"");
+  document.querySelectorAll("[data-o]").forEach(b=>b.classList.toggle("pri",!!opt[b.dataset.o]));
+}
+optInfo();
+
+/* ---------- generate & export ---------- */
+const blobBytes=async c=>new Uint8Array(await(await new Promise(r=>c.toBlob(r,"image/png"))).arrayBuffer());
+async function gen(){
+  if(!comp)return;
+  const e=emotes[idx],t=$("#tname").value.trim()||"<num>";
+  const nm=s=>s.replace(/<num>|<n>/g,idx+1).replace(/<name>/g,e.name);
+  out.set(`${e.dir}/${nm(t)}.png`,await blobBytes(button(false)));
+  if(opt.sel){
+    const on=t.endsWith("_off")?t.slice(0,-4)+"_on":t+"_on";
+    out.set(`${e.dir}/${nm(on)}.png`,await blobBytes(button(true)));
+  }
+  updZip();show(idx+1,1);
+}
+function updZip(){$("#bZip").textContent=`Download ZIP (${out.size})`;$("#bZip").disabled=!out.size}
+$("#bGen").onclick=gen;
+$("#bZip").onclick=()=>{
+  const a=document.createElement("a");a.href=URL.createObjectURL(makeZip(out));a.download="buttons.zip";
+  document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+};
+
+/* ---------- file pickers ---------- */
+$("#bFolder").onclick=()=>$("#inFolder").click();
+$("#bFiles").onclick=()=>$("#inFiles").click();
+for(const id of["#inFolder","#inFiles"])$(id).onchange=e=>{const l=[...e.target.files];e.target.value="";if(l.length)ingest(l)};
+addEventListener("resize",paint);
+</script>
+</body>
+</html>
